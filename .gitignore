@@ -1,0 +1,15 @@
+.env
+.env*.local
+node_modules
+.next
+.npm-cache
+.tmp-npm
+next-env.d.ts
+*.tsbuildinfo
+.env*.local
+node_modules
+.next
+.npm-cache
+.tmp-npm
+next-env.d.ts
+*.tsbuildinfo
