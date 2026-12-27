@@ -29,7 +29,6 @@ export default function TransactionForm({
   onSave,
   onClose,
 }: TransactionFormProps) {
-  const [title, setTitle] = useState(initialData?.title ?? "");
   const [amount, setAmount] = useState(
     initialData ? String(initialData.amount) : ""
   );
@@ -58,11 +57,6 @@ export default function TransactionForm({
     e.preventDefault();
     setError(null);
 
-    if (!title.trim()) {
-      setError("Please enter a title.");
-      return;
-    }
-
     const parsedAmount = Number(amount);
     if (!Number.isFinite(parsedAmount) || parsedAmount <= 0) {
       setError("Please enter a valid positive amount.");
@@ -73,7 +67,7 @@ export default function TransactionForm({
     try {
       await onSave(
         {
-          title: title.trim(),
+          title: category,
           amount: parsedAmount,
           type,
           category,
@@ -131,20 +125,6 @@ export default function TransactionForm({
                 {t}
               </button>
             ))}
-          </div>
-
-          <div>
-            <label className="mb-1 block text-sm font-medium text-slate-700">
-              Title
-            </label>
-            <input
-              type="text"
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              placeholder="e.g., Grocery shopping"
-              className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
-              required
-            />
           </div>
 
           <div className="grid grid-cols-2 gap-3">

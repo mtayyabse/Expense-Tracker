@@ -12,10 +12,8 @@ export async function PUT(
 
     const updates: Record<string, unknown> = {};
     if (body.title !== undefined) {
-      if (!body.title.trim()) {
-        return NextResponse.json({ error: "Title cannot be empty" }, { status: 400 });
-      }
-      updates.title = body.title.trim();
+      updates.title =
+        body.title.trim() || body.category?.trim() || "Transaction";
     }
     if (body.amount !== undefined) {
       const amount = Number(body.amount);

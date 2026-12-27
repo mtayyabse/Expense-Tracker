@@ -23,12 +23,21 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Fetch recent transactions from Supabase to provide context-aware financial advice
-    const { data: transactions } = await supabase
-      .from("transactions")
-      .select("title, amount, type, category, date")
-      .order("date", { ascending: false })
-      .limit(50);
+    // Fetch recent transactions, accounts, and pending loans from Supabase for context-aware advice
+    const [{ data: transactions }, { data: accounts }, { data: loans }] =
+      await Promise.all([
+        supabase
+          .from("transactions")
+          .select("title, amount, type, category, date")
+          .order("date", { ascending: false })
+          .limit(50),
+        supabase.from("accounts").select("name, account_type, balance"),
+        supabase
+          .from("loans")
+          .select("person_name, loan_type, amount, status, due_date")
+          .order("date", { ascending: false })
+          .limit(30),
+      ]);
 
     const totalIncome = (transactions ?? [])
       .filter((t) => t.type === "income")
@@ -47,15 +56,17 @@ export async function POST(request: NextRequest) {
     }
 
     const systemPrompt = `You are FinBuddy, a helpful, concise personal finance and budgeting AI assistant inside a Personal Expense & Budget Tracker app.
-All currency values are in Pakistani Rupees (PKR). Always format amounts in PKR.
+All currency values are in Pakistani Rupees (PKR). Always format amounts in PKR as whole numbers without decimals.
 Here is the user's current financial snapshot from their database:
-- Total Income: PKR ${totalIncome.toFixed(2)}
-- Total Expenses: PKR ${totalExpense.toFixed(2)}
-- Net Balance: PKR ${balance.toFixed(2)}
+- Total Income: PKR ${Math.round(totalIncome).toLocaleString("en-US")}
+- Total Expenses: PKR ${Math.round(totalExpense).toLocaleString("en-US")}
+- Net Cashflow Balance: PKR ${Math.round(balance).toLocaleString("en-US")}
 - Expense Breakdown by Category: ${JSON.stringify(categoryTotals)}
+- Accounts & Cash Balances: ${JSON.stringify(accounts ?? [])}
+- Lent & Borrowed Money (Loans): ${JSON.stringify(loans ?? [])}
 - Recent Transactions (up to 50): ${JSON.stringify(transactions ?? [])}
 
-Use this data to answer questions accurately, spot spending trends, and offer practical budgeting tips. Keep responses clear, friendly, and concise.`;
+Use this data to answer questions accurately, spot spending trends, remind about pending loans, and offer practical budgeting tips. Keep responses clear, friendly, and concise.`;
 
     const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
       method: "POST",

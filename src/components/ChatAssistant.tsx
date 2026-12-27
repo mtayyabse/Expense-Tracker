@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useRef, useEffect } from "react";
-import { Send, Bot, User, Loader2, Sparkles } from "lucide-react";
+import { Send, Bot, User, Loader2, Sparkles, X } from "lucide-react";
 import { ChatMessage } from "@/types/transaction";
 
 const QUICK_PROMPTS = [
@@ -10,7 +10,11 @@ const QUICK_PROMPTS = [
   "Summarize my recent income vs expenses",
 ];
 
-export default function ChatAssistant() {
+interface ChatAssistantProps {
+  onClose?: () => void;
+}
+
+export default function ChatAssistant({ onClose }: ChatAssistantProps) {
   const [messages, setMessages] = useState<ChatMessage[]>([
     {
       role: "assistant",
@@ -64,19 +68,31 @@ export default function ChatAssistant() {
   }
 
   return (
-    <div className="flex h-[560px] flex-col rounded-2xl border border-slate-200 bg-white shadow-xs">
-      <div className="flex items-center gap-2 border-b border-slate-100 px-5 py-4">
-        <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-100 text-indigo-600">
-          <Sparkles className="h-4 w-4" />
+    <div className="flex h-[520px] max-h-[80vh] w-full flex-col rounded-2xl border border-slate-200 bg-white shadow-2xl">
+      <div className="flex items-center justify-between gap-2 border-b border-slate-100 px-5 py-4">
+        <div className="flex items-center gap-2">
+          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-100 text-indigo-600">
+            <Sparkles className="h-4 w-4" />
+          </div>
+          <div>
+            <h3 className="text-sm font-semibold text-slate-900">
+              FinBuddy AI Assistant
+            </h3>
+            <p className="text-xs text-slate-500">
+              Context-aware advice based on your live Supabase data
+            </p>
+          </div>
         </div>
-        <div>
-          <h3 className="text-sm font-semibold text-slate-900">
-            FinBuddy AI Assistant
-          </h3>
-          <p className="text-xs text-slate-500">
-            Context-aware advice based on your live Supabase data
-          </p>
-        </div>
+        {onClose && (
+          <button
+            type="button"
+            onClick={onClose}
+            className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+            aria-label="Close AI Assistant"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        )}
       </div>
 
       <div className="flex-1 space-y-4 overflow-y-auto p-5">

@@ -46,7 +46,7 @@ export default function CategoryChart({ transactions }: CategoryChartProps) {
           Spending by Category
         </h3>
         <span className="text-xs font-medium text-slate-500">
-          Total: PKR {totalExpense.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+          Total: PKR {totalExpense.toLocaleString("en-US", { minimumFractionDigits: 0, maximumFractionDigits: 0 })}
         </span>
       </div>
 
@@ -60,7 +60,7 @@ export default function CategoryChart({ transactions }: CategoryChartProps) {
               <div className="mb-1 flex items-center justify-between text-sm">
                 <span className="font-medium text-slate-700">{category}</span>
                 <span className="text-slate-600">
-                  PKR {amount.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}{" "}
+                  PKR {amount.toLocaleString("en-US", { minimumFractionDigits: 0, maximumFractionDigits: 0 })}{" "}
                   <span className="text-xs text-slate-400">
                     ({pct.toFixed(0)}%)
                   </span>

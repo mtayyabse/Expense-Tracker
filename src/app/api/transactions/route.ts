@@ -40,21 +40,6 @@ export async function POST(request: NextRequest) {
   try {
     const body = (await request.json()) as Partial<TransactionInput>;
 
-    if (!body.title || typeof body.title !== "string" || !body.title.trim()) {
-      return NextResponse.json(
-        { error: "Title is required" },
-        { status: 400 }
-      );
-    }
-
-    const amount = Number(body.amount);
-    if (!Number.isFinite(amount) || amount <= 0) {
-      return NextResponse.json(
-        { error: "Amount must be a positive number" },
-        { status: 400 }
-      );
-    }
-
     if (body.type !== "income" && body.type !== "expense") {
       return NextResponse.json(
         { error: "Type must be 'income' or 'expense'" },
@@ -69,13 +54,22 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    const amount = Number(body.amount);
+    if (!Number.isFinite(amount) || amount <= 0) {
+      return NextResponse.json(
+        { error: "Amount must be a positive number" },
+        { status: 400 }
+      );
+    }
+
     const date = body.date || new Date().toISOString().split("T")[0];
+    const resolvedTitle = body.title?.trim() || body.category.trim();
 
     const { data, error } = await supabase
       .from("transactions")
       .insert([
         {
-          title: body.title.trim(),
+          title: resolvedTitle,
           amount,
           type: body.type,
           category: body.category.trim(),
