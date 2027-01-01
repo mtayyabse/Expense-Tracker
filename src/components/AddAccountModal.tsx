@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { X, Loader2 } from "lucide-react";
 import { AccountType } from "@/types/transaction";
+import { apiFetch } from "@/lib/apiFetch";
 
 const PAKISTANI_BANKS = [
   "HBL (Habib Bank Limited)",
@@ -83,7 +84,7 @@ export default function AddAccountModal({
 
     setSubmitting(true);
     try {
-      const res = await fetch("/api/accounts", {
+      const res = await apiFetch("/api/accounts", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({

@@ -1,8 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
-import { supabase } from "@/lib/supabase";
+import { getAuthenticatedClient } from "@/lib/supabaseAuth";
 
-export async function GET() {
+export async function GET(request: NextRequest) {
   try {
+    const auth = await getAuthenticatedClient(request);
+    if (auth.errorResponse) return auth.errorResponse;
+    const { supabase } = auth;
+
     const { data, error } = await supabase
       .from("transfers")
       .select("*")
@@ -24,6 +28,10 @@ export async function GET() {
 
 export async function POST(request: NextRequest) {
   try {
+    const auth = await getAuthenticatedClient(request);
+    if (auth.errorResponse) return auth.errorResponse;
+    const { supabase, user } = auth;
+
     const body = (await request.json()) as {
       from_account_id?: string;
       to_account_id?: string;
@@ -98,6 +106,7 @@ export async function POST(request: NextRequest) {
       .from("transfers")
       .insert([
         {
+          user_id: user.id,
           from_account_id: body.from_account_id,
           to_account_id: body.to_account_id,
           amount,

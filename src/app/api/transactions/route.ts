@@ -1,9 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
-import { supabase } from "@/lib/supabase";
+import { getAuthenticatedClient } from "@/lib/supabaseAuth";
 import { TransactionInput } from "@/types/transaction";
 
 export async function GET(request: NextRequest) {
   try {
+    const auth = await getAuthenticatedClient(request);
+    if (auth.errorResponse) return auth.errorResponse;
+    const { supabase } = auth;
+
     const { searchParams } = new URL(request.url);
     const type = searchParams.get("type");
     const category = searchParams.get("category");
@@ -38,6 +42,10 @@ export async function GET(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   try {
+    const auth = await getAuthenticatedClient(request);
+    if (auth.errorResponse) return auth.errorResponse;
+    const { supabase, user } = auth;
+
     const body = (await request.json()) as Partial<TransactionInput>;
 
     if (body.type !== "income" && body.type !== "expense") {
@@ -69,6 +77,7 @@ export async function POST(request: NextRequest) {
       .from("transactions")
       .insert([
         {
+          user_id: user.id,
           title: resolvedTitle,
           amount,
           type: body.type,

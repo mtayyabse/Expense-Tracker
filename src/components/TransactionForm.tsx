@@ -20,12 +20,14 @@ const INCOME_CATEGORIES = ["Salary", "Freelance", "Investments", "Gift", "Other"
 
 interface TransactionFormProps {
   initialData?: Transaction | null;
+  defaultType?: TransactionType;
   onSave: (data: TransactionInput, id?: string) => Promise<void>;
   onClose: () => void;
 }
 
 export default function TransactionForm({
   initialData,
+  defaultType = "expense",
   onSave,
   onClose,
 }: TransactionFormProps) {
@@ -33,10 +35,11 @@ export default function TransactionForm({
     initialData ? String(initialData.amount) : ""
   );
   const [type, setType] = useState<TransactionType>(
-    initialData?.type ?? "expense"
+    initialData?.type ?? defaultType
   );
   const [category, setCategory] = useState(
-    initialData?.category ?? EXPENSE_CATEGORIES[0]
+    initialData?.category ??
+      (defaultType === "income" ? INCOME_CATEGORIES[0] : EXPENSE_CATEGORIES[0])
   );
   const [date, setDate] = useState(
     initialData?.date ?? new Date().toISOString().split("T")[0]

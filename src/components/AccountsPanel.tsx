@@ -11,6 +11,7 @@ import {
   Loader2,
 } from "lucide-react";
 import { Account, AccountType, Transfer } from "@/types/transaction";
+import { apiFetch } from "@/lib/apiFetch";
 
 const PAKISTANI_BANKS = [
   "HBL (Habib Bank Limited)",
@@ -83,8 +84,8 @@ export default function AccountsPanel() {
     setError(null);
     try {
       const [accRes, trRes] = await Promise.all([
-        fetch("/api/accounts"),
-        fetch("/api/transfers"),
+        apiFetch("/api/accounts"),
+        apiFetch("/api/transfers"),
       ]);
       const accData = await accRes.json();
       const trData = await trRes.json();
@@ -131,7 +132,7 @@ export default function AccountsPanel() {
     setAddingAccount(true);
     setError(null);
     try {
-      const res = await fetch("/api/accounts", {
+      const res = await apiFetch("/api/accounts", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -155,7 +156,7 @@ export default function AccountsPanel() {
   async function handleDeleteAccount(id: string) {
     if (!confirm("Delete this account and its transfer history?")) return;
     try {
-      const res = await fetch(`/api/accounts/${id}`, { method: "DELETE" });
+      const res = await apiFetch(`/api/accounts/${id}`, { method: "DELETE" });
       if (!res.ok) {
         const data = await res.json();
         throw new Error(data.error || "Failed to delete account");
@@ -181,7 +182,7 @@ export default function AccountsPanel() {
 
     setTransferring(true);
     try {
-      const res = await fetch("/api/transfers", {
+      const res = await apiFetch("/api/transfers", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({

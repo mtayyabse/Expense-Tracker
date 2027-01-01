@@ -3,23 +3,28 @@
 import { useState, useRef, useEffect } from "react";
 import { Send, Bot, User, Loader2, Sparkles, X } from "lucide-react";
 import { ChatMessage } from "@/types/transaction";
+import { apiFetch } from "@/lib/apiFetch";
 
 const QUICK_PROMPTS = [
+  "Spent 1500 on food today",
+  "Add salary 80000",
   "Where am I spending the most?",
-  "Give me 3 tips to save money this month",
-  "Summarize my recent income vs expenses",
 ];
 
 interface ChatAssistantProps {
   onClose?: () => void;
+  onDataChanged?: () => void;
 }
 
-export default function ChatAssistant({ onClose }: ChatAssistantProps) {
+export default function ChatAssistant({
+  onClose,
+  onDataChanged,
+}: ChatAssistantProps) {
   const [messages, setMessages] = useState<ChatMessage[]>([
     {
       role: "assistant",
       content:
-        "Hi! I'm FinBuddy, your AI budgeting assistant. I can analyze your tracked income and expenses and give personalized tips. What would you like to know?",
+        "Hi! I'm FinBuddy. You can ask me about your finances or tell me to record things like:\n• \"Spent 2500 on food today\"\n• \"Add salary 80000\"\n• \"Lent 5000 to Ali\"\n• \"Add Meezan Bank with 50000\"",
     },
   ]);
   const [input, setInput] = useState("");
@@ -45,7 +50,7 @@ export default function ChatAssistant({ onClose }: ChatAssistantProps) {
     setLoading(true);
 
     try {
-      const res = await fetch("/api/chat", {
+      const res = await apiFetch("/api/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ messages: nextMessages }),
@@ -60,6 +65,10 @@ export default function ChatAssistant({ onClose }: ChatAssistantProps) {
         ...prev,
         { role: "assistant", content: data.reply },
       ]);
+
+      if (data.didMutate) {
+        onDataChanged?.();
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong");
     } finally {

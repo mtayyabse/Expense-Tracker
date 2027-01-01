@@ -10,6 +10,7 @@ import {
   Plus,
 } from "lucide-react";
 import { Loan, LoanType } from "@/types/transaction";
+import { apiFetch } from "@/lib/apiFetch";
 
 function formatPKR(amount: number) {
   return `PKR ${Math.round(Number(amount)).toLocaleString("en-US")}`;
@@ -30,7 +31,7 @@ export default function LoansPanel() {
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch("/api/loans");
+      const res = await apiFetch("/api/loans");
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Failed to load loans");
       setLoans(data.loans ?? []);
@@ -57,7 +58,7 @@ export default function LoansPanel() {
 
     setSubmitting(true);
     try {
-      const res = await fetch("/api/loans", {
+      const res = await apiFetch("/api/loans", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -82,7 +83,7 @@ export default function LoansPanel() {
   async function handleToggleStatus(loan: Loan) {
     const nextStatus = loan.status === "pending" ? "settled" : "pending";
     try {
-      const res = await fetch(`/api/loans/${loan.id}`, {
+      const res = await apiFetch(`/api/loans/${loan.id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ status: nextStatus }),
@@ -100,7 +101,7 @@ export default function LoansPanel() {
   async function handleDelete(id: string) {
     if (!confirm("Delete this loan record?")) return;
     try {
-      const res = await fetch(`/api/loans/${id}`, { method: "DELETE" });
+      const res = await apiFetch(`/api/loans/${id}`, { method: "DELETE" });
       if (!res.ok) {
         const data = await res.json();
         throw new Error(data.error || "Failed to delete");

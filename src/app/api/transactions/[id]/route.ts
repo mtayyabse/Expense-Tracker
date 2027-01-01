@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { supabase } from "@/lib/supabase";
+import { getAuthenticatedClient } from "@/lib/supabaseAuth";
 import { TransactionInput } from "@/types/transaction";
 
 export async function PUT(
@@ -7,6 +7,10 @@ export async function PUT(
   context: { params: Promise<{ id: string }> }
 ) {
   try {
+    const auth = await getAuthenticatedClient(request);
+    if (auth.errorResponse) return auth.errorResponse;
+    const { supabase } = auth;
+
     const { id } = await context.params;
     const body = (await request.json()) as Partial<TransactionInput>;
 
@@ -65,10 +69,14 @@ export async function PUT(
 }
 
 export async function DELETE(
-  _request: NextRequest,
+  request: NextRequest,
   context: { params: Promise<{ id: string }> }
 ) {
   try {
+    const auth = await getAuthenticatedClient(request);
+    if (auth.errorResponse) return auth.errorResponse;
+    const { supabase } = auth;
+
     const { id } = await context.params;
 
     const { error } = await supabase.from("transactions").delete().eq("id", id);

@@ -1,8 +1,15 @@
 "use client";
 
 import { useState } from "react";
-import { TrendingUp, TrendingDown, BarChart3, Award } from "lucide-react";
+import {
+  TrendingUp,
+  TrendingDown,
+  BarChart3,
+  Award,
+  PiggyBank,
+} from "lucide-react";
 import { Transaction } from "@/types/transaction";
+import CategoryChart from "@/components/CategoryChart";
 
 interface ReportsPanelProps {
   transactions: Transaction[];
@@ -12,12 +19,18 @@ interface ReportsPanelProps {
 function getLastNMonths(n: number): string[] {
   const result: string[] = [];
   const now = new Date();
-  for (let i = 0; i < n; i++) {
+  for (let i = n - 1; i >= 0; i--) {
     const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
     const ym = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
     result.push(ym);
   }
   return result;
+}
+
+function formatMonthShort(ym: string) {
+  const [year, month] = ym.split("-");
+  const date = new Date(Number(year), Number(month) - 1, 1);
+  return date.toLocaleString("en-US", { month: "short" });
 }
 
 function formatMonthLabel(ym: string) {
@@ -30,20 +43,18 @@ function formatPKR(amount: number) {
   return `PKR ${Math.round(amount).toLocaleString("en-US")}`;
 }
 
-const BAR_COLORS = [
-  "bg-indigo-500",
-  "bg-rose-500",
-  "bg-amber-500",
-  "bg-emerald-500",
-  "bg-cyan-500",
-  "bg-violet-500",
-];
+function formatCompact(value: number) {
+  if (value >= 1_000_000) return `${(value / 1_000_000).toFixed(1)}M`;
+  if (value >= 1_000) return `${Math.round(value / 1_000)}k`;
+  return String(Math.round(value));
+}
 
 export default function ReportsPanel({
   transactions,
   onSelectMonth,
 }: ReportsPanelProps) {
   const [range, setRange] = useState<3 | 6 | 12>(6);
+  const [hoveredMonth, setHoveredMonth] = useState<string | null>(null);
 
   const months = getLastNMonths(range);
   const monthSet = new Set(months);
@@ -61,6 +72,8 @@ export default function ReportsPanel({
     .reduce((sum, t) => sum + Number(t.amount), 0);
 
   const netTotal = totalIncome - totalExpense;
+  const savingsRate =
+    totalIncome > 0 ? Math.round((netTotal / totalIncome) * 100) : 0;
   const avgMonthlyExpense = totalExpense / range;
 
   const monthlyData = months.map((ym) => {
@@ -83,21 +96,16 @@ export default function ReportsPanel({
     null
   );
 
-  const maxBar = Math.max(
+  const rawMax = Math.max(
     ...monthlyData.flatMap((m) => [m.income, m.expense]),
-    1
+    100
   );
+  const niceMax = Math.ceil(rawMax / 1000) * 1000 || 1000;
+  const yTicks = [1, 0.75, 0.5, 0.25, 0].map((f) => niceMax * f);
 
-  const categoryTotals = rangeTransactions
-    .filter((t) => t.type === "expense")
-    .reduce<Record<string, number>>((acc, t) => {
-      acc[t.category] = (acc[t.category] || 0) + Number(t.amount);
-      return acc;
-    }, {});
-
-  const topCategories = Object.entries(categoryTotals).sort(
-    (a, b) => b[1] - a[1]
-  );
+  const hoveredData = hoveredMonth
+    ? monthlyData.find((m) => m.ym === hoveredMonth)
+    : null;
 
   return (
     <div className="space-y-6">
@@ -106,10 +114,10 @@ export default function ReportsPanel({
         <div>
           <h2 className="flex items-center gap-2 text-lg font-bold text-slate-900">
             <BarChart3 className="h-5 w-5 text-indigo-600" />
-            Financial Reports
+            Financial Analytics
           </h2>
           <p className="text-xs text-slate-500">
-            Multi-month overview of your income, expenses, and savings
+            Visual trends of your income, expenses, and savings rate
           </p>
         </div>
 
@@ -131,7 +139,7 @@ export default function ReportsPanel({
         </div>
       </div>
 
-      {/* Summary Cards */}
+      {/* KPI Row */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
           <div className="flex items-center justify-between">
@@ -154,6 +162,9 @@ export default function ReportsPanel({
           </div>
           <p className="mt-2 text-2xl font-bold text-rose-600">
             -{formatPKR(totalExpense)}
+          </p>
+          <p className="mt-1 text-xs text-slate-500">
+            Avg: {formatPKR(avgMonthlyExpense)} / month
           </p>
         </div>
 
@@ -185,142 +196,137 @@ export default function ReportsPanel({
         <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
           <div className="flex items-center justify-between">
             <span className="text-sm font-medium text-slate-500">
-              Avg Monthly Expense
+              Savings Rate
             </span>
-            <Award className="h-5 w-5 text-indigo-500" />
+            {savingsRate >= 0 ? (
+              <PiggyBank className="h-5 w-5 text-indigo-500" />
+            ) : (
+              <Award className="h-5 w-5 text-rose-500" />
+            )}
           </div>
-          <p className="mt-2 text-2xl font-bold text-slate-900">
-            {formatPKR(avgMonthlyExpense)}
+          <p
+            className={`mt-2 text-2xl font-bold ${
+              savingsRate >= 0 ? "text-indigo-600" : "text-rose-600"
+            }`}
+          >
+            {savingsRate}%
           </p>
-          {bestMonth && (
+          {bestMonth ? (
             <p className="mt-1 text-xs text-slate-500">
-              Best month: {formatMonthLabel(bestMonth.ym)} (
-              {bestMonth.net >= 0 ? "+" : "-"}
-              {formatPKR(Math.abs(bestMonth.net))})
+              Best: {formatMonthLabel(bestMonth.ym)}
+            </p>
+          ) : (
+            <p className="mt-1 text-xs text-slate-400">
+              of income kept
             </p>
           )}
         </div>
       </div>
 
-      {/* Charts Row */}
+      {/* Charts Grid */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        {/* Month-by-Month Breakdown */}
+        {/* Grouped Vertical Column Chart */}
         <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-            <h3 className="text-base font-semibold text-slate-900">
-              Month-by-Month Breakdown
-            </h3>
+          <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 className="text-base font-semibold text-slate-900">
+                Income vs Expenses Trend
+              </h3>
+              <p className="text-xs text-slate-500">
+                {hoveredData
+                  ? `${formatMonthLabel(hoveredData.ym)}: +${formatPKR(
+                      hoveredData.income
+                    )} / -${formatPKR(hoveredData.expense)} (Net ${
+                      hoveredData.net >= 0 ? "+" : "-"
+                    }${formatPKR(Math.abs(hoveredData.net))})`
+                  : "Hover or click a month bar for details"}
+              </p>
+            </div>
             <div className="flex items-center gap-3 text-xs text-slate-500">
               <span className="inline-flex items-center gap-1">
-                <span className="h-2.5 w-2.5 rounded-full bg-emerald-500" />
+                <span className="h-2.5 w-2.5 rounded-sm bg-emerald-500" />
                 Income
               </span>
               <span className="inline-flex items-center gap-1">
-                <span className="h-2.5 w-2.5 rounded-full bg-rose-500" />
+                <span className="h-2.5 w-2.5 rounded-sm bg-rose-500" />
                 Expenses
               </span>
             </div>
           </div>
 
-          <div className="space-y-3">
-            {monthlyData.map(({ ym, income, expense, net }) => (
-              <button
-                key={ym}
-                type="button"
-                onClick={() => onSelectMonth(ym)}
-                className="w-full rounded-xl p-2.5 text-left transition hover:bg-slate-50"
-              >
-                <div className="mb-1.5 flex items-center justify-between text-sm">
-                  <span className="font-medium text-slate-900">
-                    {formatMonthLabel(ym)}
-                  </span>
+          <div className="mt-4 flex gap-2">
+            {/* Y-Axis */}
+            <div className="flex h-52 flex-col justify-between pr-1 text-right text-[10px] text-slate-400">
+              {yTicks.map((t, i) => (
+                <span key={i}>{formatCompact(t)}</span>
+              ))}
+            </div>
+
+            {/* Bars + Gridlines */}
+            <div className="relative flex-1">
+              <div className="pointer-events-none absolute inset-0 flex flex-col justify-between">
+                {yTicks.map((_, i) => (
+                  <div
+                    key={i}
+                    className="w-full border-t border-dashed border-slate-100"
+                  />
+                ))}
+              </div>
+
+              <div className="relative flex h-52 items-end justify-around gap-1.5 px-1">
+                {monthlyData.map(({ ym, income, expense }) => {
+                  const incH = (income / niceMax) * 100;
+                  const expH = (expense / niceMax) * 100;
+                  const isHovered = hoveredMonth === ym;
+
+                  return (
+                    <button
+                      key={ym}
+                      type="button"
+                      onMouseEnter={() => setHoveredMonth(ym)}
+                      onMouseLeave={() => setHoveredMonth(null)}
+                      onClick={() => onSelectMonth(ym)}
+                      className={`group flex h-full flex-1 flex-col items-center justify-end rounded-lg px-0.5 transition ${
+                        isHovered ? "bg-slate-50" : ""
+                      }`}
+                    >
+                      <div className="flex h-full w-full items-end justify-center gap-1">
+                        <div
+                          className="w-1/2 max-w-[18px] rounded-t-md bg-emerald-500 transition-all duration-300 group-hover:bg-emerald-600"
+                          style={{ height: `${Math.max(incH, income > 0 ? 3 : 0)}%` }}
+                        />
+                        <div
+                          className="w-1/2 max-w-[18px] rounded-t-md bg-rose-500 transition-all duration-300 group-hover:bg-rose-600"
+                          style={{ height: `${Math.max(expH, expense > 0 ? 3 : 0)}%` }}
+                        />
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* X-Axis Labels */}
+              <div className="mt-2 flex justify-around px-1">
+                {monthlyData.map(({ ym }) => (
                   <span
-                    className={`text-xs font-semibold ${
-                      net >= 0 ? "text-emerald-600" : "text-rose-600"
+                    key={ym}
+                    className={`flex-1 text-center text-[11px] font-medium ${
+                      hoveredMonth === ym ? "text-indigo-600" : "text-slate-500"
                     }`}
                   >
-                    {net >= 0 ? "+" : "-"}
-                    {formatPKR(Math.abs(net))}
+                    {formatMonthShort(ym)}
                   </span>
-                </div>
-
-                <div className="space-y-1">
-                  <div className="flex items-center gap-2">
-                    <div className="h-2 flex-1 overflow-hidden rounded-full bg-slate-100">
-                      <div
-                        className="h-full rounded-full bg-emerald-500"
-                        style={{ width: `${(income / maxBar) * 100}%` }}
-                      />
-                    </div>
-                    <span className="w-24 text-right text-xs text-slate-600">
-                      {formatPKR(income)}
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <div className="h-2 flex-1 overflow-hidden rounded-full bg-slate-100">
-                      <div
-                        className="h-full rounded-full bg-rose-500"
-                        style={{ width: `${(expense / maxBar) * 100}%` }}
-                      />
-                    </div>
-                    <span className="w-24 text-right text-xs text-slate-600">
-                      {formatPKR(expense)}
-                    </span>
-                  </div>
-                </div>
-              </button>
-            ))}
-          </div>
-          <p className="mt-3 text-xs text-slate-400">
-            Click any month to view it on the Dashboard.
-          </p>
-        </div>
-
-        {/* Top Categories Over Selected Range */}
-        <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
-          <div className="mb-4 flex items-center justify-between">
-            <h3 className="text-base font-semibold text-slate-900">
-              Top Categories ({range} Months)
-            </h3>
-            <span className="text-xs font-medium text-slate-500">
-              Total: {formatPKR(totalExpense)}
-            </span>
-          </div>
-
-          {topCategories.length === 0 ? (
-            <p className="text-sm text-slate-500">
-              No expenses recorded in the last {range} months.
-            </p>
-          ) : (
-            <div className="space-y-3">
-              {topCategories.map(([category, amount], idx) => {
-                const pct = totalExpense > 0 ? (amount / totalExpense) * 100 : 0;
-                const color = BAR_COLORS[idx % BAR_COLORS.length];
-                return (
-                  <div key={category}>
-                    <div className="mb-1 flex items-center justify-between text-sm">
-                      <span className="font-medium text-slate-700">
-                        {category}
-                      </span>
-                      <span className="text-slate-600">
-                        {formatPKR(amount)}{" "}
-                        <span className="text-xs text-slate-400">
-                          ({pct.toFixed(0)}%)
-                        </span>
-                      </span>
-                    </div>
-                    <div className="h-2 w-full overflow-hidden rounded-full bg-slate-100">
-                      <div
-                        className={`h-full rounded-full ${color}`}
-                        style={{ width: `${Math.min(pct, 100)}%` }}
-                      />
-                    </div>
-                  </div>
-                );
-              })}
+                ))}
+              </div>
             </div>
-          )}
+          </div>
         </div>
+
+        {/* Interactive Donut Chart for Range */}
+        <CategoryChart
+          transactions={rangeTransactions}
+          title={`Top Categories (${range} Months)`}
+        />
       </div>
     </div>
   );
