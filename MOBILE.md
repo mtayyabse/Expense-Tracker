@@ -49,6 +49,15 @@ Web (Next.js)  ──► Supabase Auth + Postgres (RLS: auth.uid() = user_id) �
    npm run ios          # iOS simulator/device (macOS)
    ```
 
+5. **Build an Android APK (EAS cloud)**:
+   ```bash
+   cd mobile
+   npx eas-cli login
+   # EXPO_PUBLIC_* variables are stored as EAS project env vars (preview profile)
+   npx eas-cli build --platform android --profile preview
+   ```
+   `eas.json` defines the `preview` profile as `buildType: apk`, so Expo prints a downloadable `.apk` URL when finished. Set those same `EXPO_PUBLIC_*` variables in EAS (`eas env:set --environment production ...`) before building a store bundle.
+
 ## Features in the mobile app
 
 - Email/password sign in & sign up (same Supabase Auth users as web)
